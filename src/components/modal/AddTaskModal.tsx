@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import type { FormEvent } from "react";
 
 interface AddTaskModalProps {
   isOpen: boolean;
@@ -22,7 +23,14 @@ export default function AddTaskModal({
 }: AddTaskModalProps) {
   const [project, setProject] = useState("");
   const [typeOfWork, setTypeOfWork] = useState("");
+  const [description, setDescription] = useState("");
   const [hours, setHours] = useState(12);
+  const [errors, setErrors] = useState({
+    project: "",
+    typeOfWork: "",
+    description: "",
+    hours: "",
+  });
 
   useEffect(() => {
     if (isEditing && editingTaskData) {
@@ -32,19 +40,38 @@ export default function AddTaskModal({
     } else {
       setProject("");
       setTypeOfWork("");
+      setDescription("");
       setHours(12);
     }
+    setErrors({ project: "", typeOfWork: "", description: "", hours: "" });
   }, [isEditing, editingTaskData, isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+
+    const nextErrors = {
+      project: project.trim() ? "" : "Project name is required",
+      typeOfWork: typeOfWork.trim() ? "" : "Type of work is required",
+      description: description.trim() ? "" : "Task description is required",
+      hours: hours > 0 ? "" : "Hours must be greater than 0",
+    };
+
+    setErrors(nextErrors);
+
+    if (Object.values(nextErrors).some(Boolean)) {
+      return;
+    }
+
     onAddTask({
-      project,
+      project: project.trim(),
       hours,
     });
+
     setProject("");
     setTypeOfWork("");
+    setDescription("");
     setHours(12);
+    setErrors({ project: "", typeOfWork: "", description: "", hours: "" });
   };
 
   return (
@@ -74,7 +101,7 @@ export default function AddTaskModal({
                 </h2>
                 <button
                   onClick={onClose}
-                  className="text-[#6B7280] hover:text-[#111928] text-2xl leading-none"
+                  className="cursor-pointer text-[#6B7280] hover:text-[#111928] text-2xl leading-none"
                 >
                   ×
                 </button>
@@ -90,10 +117,14 @@ export default function AddTaskModal({
                   <input 
                     type="text"
                     value={project}
-                    onChange={(e) => setProject(e.target.value)}
+                    onChange={(e) => {
+                      setProject(e.target.value);
+                      if (errors.project) setErrors((prev) => ({ ...prev, project: "" }));
+                    }}
                     placeholder="Enter project name"
                     className="w-full px-3 py-2 border border-[#D1D5DB] rounded-md text-sm text-[#6B7280] focus:outline-none focus:border-[#1A56DB]"
                   />
+                  {errors.project ? <p className="mt-1 text-xs text-red-500">{errors.project}</p> : null}
                 </div>
 
                 {/* Type of Work */}
@@ -104,10 +135,14 @@ export default function AddTaskModal({
                   <input 
                     type="text"
                     value={typeOfWork}
-                    onChange={(e) => setTypeOfWork(e.target.value)}
+                    onChange={(e) => {
+                      setTypeOfWork(e.target.value);
+                      if (errors.typeOfWork) setErrors((prev) => ({ ...prev, typeOfWork: "" }));
+                    }}
                     placeholder="Enter type of work"
                     className="w-full px-3 py-2 border border-[#D1D5DB] rounded-md text-sm text-[#6B7280] focus:outline-none focus:border-[#1A56DB]"
                   />
+                  {errors.typeOfWork ? <p className="mt-1 text-xs text-red-500">{errors.typeOfWork}</p> : null}
                 </div>
 
                 {/* Task Description */}
@@ -116,9 +151,15 @@ export default function AddTaskModal({
                     Task description <span className="text-red-500">*</span>
                   </label>
                   <textarea
+                    value={description}
+                    onChange={(e) => {
+                      setDescription(e.target.value);
+                      if (errors.description) setErrors((prev) => ({ ...prev, description: "" }));
+                    }}
                     placeholder="Write text here..."
                     className="w-full px-3 py-2 border border-[#D1D5DB] rounded-md text-sm text-[#6B7280] focus:outline-none focus:border-[#1A56DB] resize-none h-24"
                   />
+                  {errors.description ? <p className="mt-1 text-xs text-red-500">{errors.description}</p> : null}
                   <p className="text-xs text-[#9CA3AF] mt-1">A note for extra info</p>
                 </div>
 
@@ -130,37 +171,48 @@ export default function AddTaskModal({
                   <div className="flex items-center gap-2">
                     <button 
                       type="button" 
-                      onClick={() => setHours(Math.max(0, hours - 1))}
-                      className=" w-12 p-2 border border-[#D1D5DB] rounded-md text-[#6B7280] hover:bg-gray-50">
+                      onClick={() => {
+                        setHours(Math.max(0, hours - 1));
+                        if (errors.hours) setErrors((prev) => ({ ...prev, hours: "" }));
+                      }}
+                      className="w-12 cursor-pointer p-2 border border-[#D1D5DB] rounded-md text-[#6B7280] hover:bg-gray-50">
                       −
                     </button>
                     <input
                       type="number"
                       value={hours}
-                      onChange={(e) => setHours(Math.max(0, parseInt(e.target.value) || 0))}
+                      onChange={(e) => {
+                        const nextHours = Math.max(0, parseInt(e.target.value) || 0);
+                        setHours(nextHours);
+                        if (errors.hours) setErrors((prev) => ({ ...prev, hours: "" }));
+                      }}
                       className="w-12 p-2.5 border border-[#D1D5DB] rounded-md text-center text-sm text-[#6B7280] focus:outline-none focus:border-[#1A56DB]"
                     />
                     <button 
                       type="button"
-                      onClick={() => setHours(hours + 1)}
-                      className=" p-2 w-12 border border-[#D1D5DB] rounded-md text-[#6B7280] hover:bg-gray-50">
+                      onClick={() => {
+                        setHours(hours + 1);
+                        if (errors.hours) setErrors((prev) => ({ ...prev, hours: "" }));
+                      }}
+                      className="cursor-pointer p-2 w-12 border border-[#D1D5DB] rounded-md text-[#6B7280] hover:bg-gray-50">
                       +
                     </button>
                   </div>
+                  {errors.hours ? <p className="mt-1 text-xs text-red-500">{errors.hours}</p> : null}
                 </div>
 
                 {/* Buttons */}
                 <div className="flex gap-3 mt-6">
                   <button
                     type="submit"
-                    className="flex-1 bg-[#1A56DB] text-white md:py-2.5 py-1 rounded-lg font-medium hover:bg-blue-700 transition"
+                    className="flex-1 cursor-pointer bg-[#1A56DB] text-white md:py-2.5 py-1 rounded-lg font-medium hover:bg-blue-700 transition"
                   >
                     {isEditing ? "Update entry" : "Add entry"}
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-6 md:py-2.5 py-1 border border-[#D1D5DB] rounded-lg font-medium text-[#6B7280] hover:bg-gray-50 transition"
+                    className="cursor-pointer px-6 md:py-2.5 py-1 border border-[#D1D5DB] rounded-lg font-medium text-[#6B7280] hover:bg-gray-50 transition"
                   >
                     Cancel
                   </button>

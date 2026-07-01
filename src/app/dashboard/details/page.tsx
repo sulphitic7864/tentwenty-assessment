@@ -2,12 +2,12 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, useRef, useEffect } from "react";
+import { Suspense, useState, useRef, useEffect } from "react";
 import Navbar from "../../../components/ui/Navbar";
 import Footer from "../../../components/ui/Footer";
 import AddTaskModal from "../../../components/modal/AddTaskModal";
 
-export default function TimesheetDetailsPage() {
+function TimesheetDetailsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -296,5 +296,13 @@ export default function TimesheetDetailsPage() {
         editingTaskData={editingTask ? getTaskForEditing() : null}
       />
     </main>
+  );
+}
+
+export default function TimesheetDetailsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}> 
+      <TimesheetDetailsContent />
+    </Suspense>
   );
 }

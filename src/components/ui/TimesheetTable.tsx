@@ -110,7 +110,7 @@ export default function TimesheetTable() {
         <div className="relative">
           <button
             onClick={() => setOpenFilter(openFilter === "date" ? null : "date")}
-            className="md:min-w-[150px] w-full rounded-md border border-[#D1D5DB] px-4 py-2 text-left text-sm text-[#6B7280]"
+            className="md:min-w-[150px] w-full cursor-pointer rounded-md border border-[#D1D5DB] px-4 py-2 text-left text-sm text-[#6B7280]"
           >
             {dateRange ?? "Date Range"}
           </button>
@@ -124,7 +124,7 @@ export default function TimesheetTable() {
                     setDateRange(month);
                     setOpenFilter(null);
                   }}
-                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 text-sm font-normal text-gray-400 "
+                  className="block w-full cursor-pointer px-4 py-2 text-left hover:bg-gray-100 text-sm font-normal text-gray-400 "
                 >
                   {month}
                 </button>
@@ -135,7 +135,7 @@ export default function TimesheetTable() {
                   setDateRange(null);
                   setOpenFilter(null);
                 }}
-                className="block w-full px-4 py-2 text-left text-red-500 hover:bg-gray-100"
+                className="block w-full cursor-pointer px-4 py-2 text-left text-red-500 hover:bg-gray-100"
               >
                 Clear
               </button>
@@ -150,7 +150,7 @@ export default function TimesheetTable() {
             onClick={() =>
               setOpenFilter(openFilter === "status" ? null : "status")
             }
-            className="md:min-w-[150px] w-full rounded-md border border-[#D1D5DB] px-4 py-2 text-left text-sm text-[#6B7280]"
+            className="md:min-w-[150px] w-full cursor-pointer rounded-md border border-[#D1D5DB] px-4 py-2 text-left text-sm text-[#6B7280]"
           >
             {status ?? "Status"}
           </button>
@@ -165,7 +165,7 @@ export default function TimesheetTable() {
                     setCurrentPage(1);
                     setOpenFilter(null);
                   }}
-                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 text-sm text-gray-400 capitalize"
+                  className="block w-full cursor-pointer px-4 py-2 text-left hover:bg-gray-100 text-sm text-gray-400 capitalize"
                 >
                   {item}
                 </button>
@@ -177,7 +177,7 @@ export default function TimesheetTable() {
                   setCurrentPage(1);
                   setOpenFilter(null);
                 }}
-                className="block w-full px-4 py-2 text-left text-red-500 hover:bg-gray-100"
+                className="block w-full cursor-pointer px-4 py-2 text-left text-red-500 hover:bg-gray-100"
               >
                 Clear
               </button>
@@ -221,7 +221,7 @@ export default function TimesheetTable() {
                 <td className="px-4 py-5 text-right">
                   <button 
                     onClick={() => handleActionClick(item)}
-                    className="font-medium text-[#2563EB]"
+                    className="cursor-pointer font-medium text-[#2563EB]"
                   >
                     {item.action}
                   </button>

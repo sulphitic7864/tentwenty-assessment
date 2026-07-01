@@ -1,9 +1,12 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export default function Navbar() {
+  const router = useRouter();
+  const [userName, setUserName] = useState("User");
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -14,6 +17,21 @@ export default function Navbar() {
         !dropdownRef.current.contains(event.target as Node)
       ) {
         setOpen(false);
+      }
+    }
+
+    const sessionCookie = document.cookie
+      .split(";")
+      .map((item) => item.trim())
+      .find((item) => item.startsWith("ticktock_session="));
+
+    if (sessionCookie) {
+      try {
+        const decoded = decodeURIComponent(sessionCookie.split("=")[1]);
+        const parsed = JSON.parse(decoded);
+        setUserName(parsed.name || "User");
+      } catch {
+        setUserName("User");
       }
     }
 
@@ -42,9 +60,9 @@ export default function Navbar() {
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setOpen((prev) => !prev)}
-            className="flex items-center gap-2 rounded-md px-3 py-1.5  hover:bg-gray-100 md:text-base text-sm font-medium  text-[#6B7280]"
+            className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 hover:bg-gray-100 md:text-base text-sm font-medium text-[#6B7280]"
           >
-            John Doe
+            {userName}
             <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
               <path
                 fillRule="evenodd"
@@ -62,13 +80,19 @@ export default function Navbar() {
                 exit={{ opacity: 0, y: -10 }}
                 className="absolute right-0 mt-2 w-40 rounded-md bg-white shadow-md text-base font-medium  text-[#6B7280]"
               >
-                <button className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100">
+                <button className="w-full cursor-pointer px-4 py-2 text-left text-sm hover:bg-gray-100">
                   Profile
                 </button>
-                <button className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100">
+                <button className="w-full cursor-pointer px-4 py-2 text-left text-sm hover:bg-gray-100">
                   Settings
                 </button>
-                <button className="w-full px-4 py-2 text-left text-sm text-red-500 hover:bg-gray-100">
+                <button
+                  onClick={async () => {
+                    await fetch("/api/auth/logout", { method: "POST" });
+                    router.replace("/login");
+                  }}
+                  className="w-full cursor-pointer px-4 py-2 text-left text-sm text-red-500 hover:bg-gray-100"
+                >
                   Logout
                 </button>
               </motion.div>
