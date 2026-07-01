@@ -54,9 +54,6 @@ export default function LoginPage() {
           className="w-full max-w-md"
         >
           <h1 className="mb-5 text-[20px] font-bold text-[#111928]">Welcome back</h1>
-          <p className="mb-5 text-sm text-[#6B7280]">
-            Use <span className="font-semibold">demo@example.com</span> with password <span className="font-semibold">password123</span>.
-          </p>
 
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
