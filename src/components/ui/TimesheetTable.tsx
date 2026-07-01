@@ -7,51 +7,40 @@ import Pagination from "./Pagination";
 import StatusBadge from "./StatusBadge";
 import { Timesheet } from "../../types/timesheet";
 
-const data: Timesheet[] = [
-  {
-    week: 1,
-    date: "1 - 5 January, 2024",
-    status: "Completed",
-    action: "View",
-  },
-  {
-    week: 2,
-    date: "8 - 12 January, 2024",
-    status: "Completed",
-    action: "View",
-  },
-  {
-    week: 3,
-    date: "15 - 19 January, 2024",
-    status: "Incomplete",
-    action: "Update",
-  },
-  {
-    week: 4,
-    date: "22 - 26 January, 2024",
-    status: "Completed",
-    action: "View",
-  },
-  {
-    week: 5,
-    date: "28 January - 1 February, 2024",
-    status: "Missing",
-    action: "Create",
-  },
-];
-
 export default function TimesheetTable() {
   const router = useRouter();
   const [openFilter, setOpenFilter] = useState<"date" | "status" | null>(null);
-
+  const [data, setData] = useState<Timesheet[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const ref = useRef<HTMLDivElement | null>(null);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(5);
+
+  useEffect(() => {
+    async function loadTimesheets() {
+      try {
+        const response = await fetch("/api/timesheets");
+        if (!response.ok) {
+          throw new Error("Unable to load timesheets");
+        }
+
+        const result = (await response.json()) as Timesheet[];
+        setData(result);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unable to load timesheets");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadTimesheets();
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -189,52 +178,59 @@ export default function TimesheetTable() {
       {/* Table */}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-[#F9FAFB] uppercase text-xs text-[#6B7280]">
-            <tr>
-              <th className="px-4 py-4 text-left">Week</th>
-              <th className="px-4 py-4 text-left">Date</th>
-              <th className="px-4 py-4 text-left">Status</th>
-              <th className="px-4 py-4 text-right">Actions</th>
-            </tr>
-          </thead>
+        {isLoading ? (
+          <p className="py-6 text-sm text-[#6B7280]">Loading timesheets…</p>
+        ) : error ? (
+          <p className="py-6 text-sm text-red-500">{error}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-[#F9FAFB] uppercase text-xs text-[#6B7280]">
+              <tr>
+                <th className="px-4 py-4 text-left">Week</th>
+                <th className="px-4 py-4 text-left">Date</th>
+                <th className="px-4 py-4 text-left">Status</th>
+                <th className="px-4 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
 
-          <tbody>
-            {currentItems.map((item, index) => (
-              <motion.tr
-                key={item.week}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="border-b last:border-none"
-              >
-                <td className="bg-[#F9FAFB] px-4 py-5 font-semibold text-[#6B7280]  ">
-                  {item.week}
-                </td>
+            <tbody>
+              {currentItems.map((item, index) => (
+                <motion.tr
+                  key={item.week}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                  className="border-b last:border-none"
+                >
+                  <td className="bg-[#F9FAFB] px-4 py-5 font-semibold text-[#6B7280]  ">
+                    {item.week}
+                  </td>
 
-                <td className="px-4 py-5 text-[#6B7280] ">{item.date}</td>
+                  <td className="px-4 py-5 text-[#6B7280] ">{item.date}</td>
 
-                <td className="px-4 py-5">
-                  <StatusBadge status={item.status} />
-                </td>
+                  <td className="px-4 py-5">
+                    <StatusBadge status={item.status} />
+                  </td>
 
-                <td className="px-4 py-5 text-right">
-                  <button 
-                    onClick={() => handleActionClick(item)}
-                    className="cursor-pointer font-medium text-[#2563EB]"
-                  >
-                    {item.action}
-                  </button>
-                </td>
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
+                  <td className="px-4 py-5 text-right">
+                    <button 
+                      onClick={() => handleActionClick(item)}
+                      className="cursor-pointer font-medium text-[#2563EB]"
+                    >
+                      {item.action}
+                    </button>
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      <Pagination
+      {!isLoading && !error ? (
+        <Pagination
         currentPage={currentPage}
-        totalPages={99}
+        totalPages={Math.max(1, Math.ceil(filteredData.length / perPage))}
         perPage={perPage}
         onPageChange={setCurrentPage}
         onPerPageChange={(value) => {
@@ -242,6 +238,7 @@ export default function TimesheetTable() {
           setCurrentPage(1);
         }}
       />
+      ) : null}
     </motion.div>
   );
 }

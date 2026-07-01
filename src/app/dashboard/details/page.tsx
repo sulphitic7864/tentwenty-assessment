@@ -6,6 +6,7 @@ import { Suspense, useState, useRef, useEffect } from "react";
 import Navbar from "../../../components/ui/Navbar";
 import Footer from "../../../components/ui/Footer";
 import AddTaskModal from "../../../components/modal/AddTaskModal";
+import type { WeeklyEntryDay } from "../../../lib/mockData";
 
 function TimesheetDetailsContent() {
   const searchParams = useSearchParams();
@@ -15,63 +16,42 @@ function TimesheetDetailsContent() {
   const date = searchParams.get("date") || "";
   const status = (searchParams.get("status") || "") as "Completed" | "Incomplete" | "Missing";
 
-  const [openDropdown, setOpenDropdown] = useState<number | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [openModalForDay, setOpenModalForDay] = useState<string | null>(null);
   const [editingTask, setEditingTask] = useState<{ dayDate: string; taskId: number } | null>(null);
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const [weeklyTasks, setWeeklyTasks] = useState<WeeklyEntryDay[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Sample tasks data for each day
-  const [weeklyTasks, setWeeklyTasks] = useState([
-    {
-      date: "Jan 21",
-      fullDate: "21 January, 2024",
-      tasks: [
-        { id: 1, project: "Homepage Development", hours: 4 },
-        { id: 2, project: "Homepage Development", hours: 4 },
-      ],
-    },
-    {
-      date: "Jan 22",
-      fullDate: "22 January, 2024",
-      tasks: [
-        { id: 3, project: "Homepage Development", hours: 4 },
-        { id: 4, project: "Homepage Development", hours: 4 },
-        { id: 5, project: "Homepage Development", hours: 4 },
-      ],
-    },
-    {
-      date: "Jan 23",
-      fullDate: "23 January, 2024",
-      tasks: [
-        { id: 6, project: "Homepage Development", hours: 4 },
-        { id: 7, project: "Homepage Development", hours: 4 },
-        { id: 8, project: "Homepage Development", hours: 4 },
-      ],
-    },
-    {
-      date: "Jan 24",
-      fullDate: "24 January, 2024",
-      tasks: [
-        { id: 9, project: "Homepage Development", hours: 4 },
-        { id: 10, project: "Homepage Development", hours: 4 },
-        { id: 11, project: "Homepage Development", hours: 4 },
-      ],
-    },
-    {
-      date: "Jan 25",
-      fullDate: "25 January, 2024",
-      tasks: [
-        { id: 12, project: "Homepage Development", hours: 0 },
-      ],
-    },
-  ]);
+  useEffect(() => {
+    async function loadTasks() {
+      if (!week) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/timesheets/${week}`);
+        if (!response.ok) {
+          throw new Error("Unable to load weekly tasks");
+        }
+
+        const result = await response.json();
+        setWeeklyTasks(result);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unable to load weekly tasks");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadTasks();
+  }, [week]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as HTMLElement;
+      if (!target.closest(".dropdown-wrapper")) {
         setOpenDropdown(null);
       }
     }
@@ -80,70 +60,83 @@ function TimesheetDetailsContent() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleAddTask = (taskData: { project: string; hours: number }) => {
-    setWeeklyTasks((prevTasks) =>
-      prevTasks.map((day) => {
-        if (day.date === openModalForDay) {
-          const newId = Math.max(...day.tasks.map((t) => t.id), 0) + 1;
-          return {
-            ...day,
-            tasks: [
-              ...day.tasks,
-              {
-                id: newId,
-                project: taskData.project,
-                hours: taskData.hours,
-              },
-            ],
-          };
-        }
-        return day;
-      })
-    );
-    setOpenModalForDay(null);
+  const refreshTasks = async () => {
+    const response = await fetch(`/api/timesheets/${week}`);
+    if (!response.ok) {
+      throw new Error("Unable to refresh weekly tasks");
+    }
+
+    const result = await response.json();
+    setWeeklyTasks(result);
   };
 
-  const handleDeleteTask = (dayDate: string, taskId: number) => {
-    setWeeklyTasks((prevTasks) =>
-      prevTasks.map((day) => {
-        if (day.date === dayDate) {
-          return {
-            ...day,
-            tasks: day.tasks.filter((task) => task.id !== taskId),
-          };
-        }
-        return day;
-      })
-    );
-    setOpenDropdown(null);
+  const handleAddTask = async (taskData: { project: string; hours: number }) => {
+    try {
+      const response = await fetch(`/api/timesheets/${week}/actions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dayDate: openModalForDay, project: taskData.project, hours: taskData.hours }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to add task");
+      }
+
+      await refreshTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to add task");
+    } finally {
+      setOpenModalForDay(null);
+    }
   };
 
-  const handleEditTask = (taskData: { project: string; hours: number }) => {
+  const handleDeleteTask = async (dayDate: string, taskId: number) => {
+    try {
+      const response = await fetch(`/api/timesheets/${week}/actions`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dayDate, taskId }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to delete task");
+      }
+
+      await refreshTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete task");
+    } finally {
+      setOpenDropdown(null);
+    }
+  };
+
+  const handleEditTask = async (taskData: { project: string; hours: number }) => {
     if (!editingTask) return;
 
-    setWeeklyTasks((prevTasks) =>
-      prevTasks.map((day) => {
-        if (day.date === editingTask.dayDate) {
-          return {
-            ...day,
-            tasks: day.tasks.map((task) =>
-              task.id === editingTask.taskId
-                ? { ...task, project: taskData.project, hours: taskData.hours }
-                : task
-            ),
-          };
-        }
-        return day;
-      })
-    );
-    setEditingTask(null);
+    try {
+      const response = await fetch(`/api/timesheets/${week}/actions`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dayDate: editingTask.dayDate, taskId: editingTask.taskId, project: taskData.project, hours: taskData.hours }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to update task");
+      }
+
+      await refreshTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update task");
+    } finally {
+      setEditingTask(null);
+    }
   };
 
   const getTaskForEditing = () => {
     if (!editingTask) return null;
     for (const day of weeklyTasks) {
       if (day.date === editingTask.dayDate) {
-        const task = day.tasks.find((t) => t.id === editingTask.taskId);
+        const task = day.tasks.find((t: { id: number }) => t.id === editingTask.taskId);
         return task || null;
       }
     }
@@ -183,9 +176,15 @@ function TimesheetDetailsContent() {
             </div>
           </div>
 
+          {error ? <p className="mb-4 text-sm text-red-500">{error}</p> : null}
+
           {/* Daily Tasks */}
           <div className="space-y-6">
-            {weeklyTasks.map((day, dayIndex) => {
+            {isLoading ? (
+              <p className="text-sm text-[#6B7280]">Loading weekly tasks…</p>
+            ) : weeklyTasks.length === 0 ? (
+              <p className="text-sm text-[#6B7280]">No tasks found for this week yet.</p>
+            ) : weeklyTasks.map((day, dayIndex) => {
               const dayTotal = day.tasks.reduce((sum, task) => sum + task.hours, 0);
 
               return (
@@ -222,16 +221,19 @@ function TimesheetDetailsContent() {
                             Project Name
                           </a>
 
-                          <div ref={dropdownRef} className="relative">
+                          <div className="relative dropdown-wrapper">
                             <button
-                              onClick={() => setOpenDropdown(openDropdown === task.id ? null : task.id)}
+                              onClick={() => {
+                                const key = `${day.date}:${task.id}`;
+                                setOpenDropdown(openDropdown === key ? null : key);
+                              }}
                               className="text-[#6B7280] hover:text-[#111928] p-1"
                             >
                               ⋯
                             </button>
 
                             <AnimatePresence>
-                              {openDropdown === task.id && (
+                              {openDropdown === `${day.date}:${task.id}` && (
                                 <motion.div
                                   initial={{ opacity: 0, y: -10 }}
                                   animate={{ opacity: 1, y: 0 }}
